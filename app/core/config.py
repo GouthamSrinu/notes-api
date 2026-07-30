@@ -12,6 +12,9 @@ class Settings(BaseSettings):
     environment: str = "dev"
     database_url: str
 
+    secret_key: str
+    access_token_expire_minutes: int = 60*24 # 1 day
+
     # Comma-separated list of origins the React app will be served from.
     cors_origins: str = "http://localhost:5173"
 
