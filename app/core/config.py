@@ -10,6 +10,7 @@ class Settings(BaseSettings):
 
     app_name: str = "notes-api"
     environment: str = "dev"
+    database_url: str
 
     # Comma-separated list of origins the React app will be served from.
     cors_origins: str = "http://localhost:5173"
