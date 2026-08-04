@@ -8,7 +8,7 @@ from app.schemas import PageCreate, PageOut, PageUpdate
 from app.services.page import (
     create_page as create_page_service,
     list_pages_for_user,
-    update_page_title,
+    update_page as update_page_service,
     delete_page as delete_page_service,
 )
 
@@ -21,7 +21,9 @@ def create_page(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    return create_page_service(db, user_id=current_user.id, title=payload.title)
+    return create_page_service(
+        db, user_id=current_user.id, title=payload.title, accent_color=payload.accent_color
+    )
 
 
 @router.get("", response_model=list[PageOut])
@@ -43,9 +45,8 @@ def update_page(
     page: Page = Depends(get_owned_page),
     db: Session = Depends(get_db),
 ):
-    if payload.title is not None:
-        return update_page_title(db, page, payload.title)
-    return page
+    updates = payload.model_dump(exclude_unset=True)
+    return update_page_service(db, page, updates)
 
 
 @router.delete("/{page_id}", status_code=status.HTTP_204_NO_CONTENT)

@@ -2,6 +2,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict
 
+from app.schemas.tag import TagOut
+
 
 class NoteCreate(BaseModel):
     title: str = ""
@@ -39,5 +41,6 @@ class NoteOut(BaseModel):
     y: float
     width: float
     height: float
+    tags: list[TagOut] = []
     created_at: datetime
     updated_at: datetime | None = None

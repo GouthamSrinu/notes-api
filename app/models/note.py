@@ -2,6 +2,7 @@ from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String, Tex
 from sqlalchemy.orm import relationship
 
 from app.core.db import Base
+from app.models.tag import note_tags
 
 
 class Note(Base):
@@ -20,3 +21,4 @@ class Note(Base):
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
     page = relationship("Page", back_populates="notes")
+    tags = relationship("Tag", secondary=note_tags, back_populates="notes")
