@@ -18,6 +18,11 @@ class Settings(BaseSettings):
     # Comma-separated list of origins the React app will be served from.
     cors_origins: str = "http://localhost:5173"
 
+    # Personal AI server (Ollama + LiteLLM, exposed via ngrok) -- see
+    # project_personal_ai_server memory for the full stack.
+    ai_server_base_url: str = "https://stroller-librarian-hazing.ngrok-free.dev/v1"
+    ai_server_api_key: str
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",")]
