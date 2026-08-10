@@ -9,7 +9,7 @@ from pathlib import Path
 
 from reportlab.platypus import Paragraph
 
-from _pdf_common import body, build_doc, code_block, h1, h2, subtitle_style, title_style
+from _pdf_common import body, build_doc, code_block, h1, h2, linear_pipeline_diagram, subtitle_style, title_style
 
 OUTPUT_PATH = Path(__file__).parent / "mod-2-langchain-direct-prompt-agents.pdf"
 SCRIPTS_DIR = Path(__file__).parent.parent / "scripts"
@@ -51,6 +51,29 @@ story.append(
         "single fixed transformation: text in, text out. That's the 'direct-prompt' framing: "
         "the simplest possible LangChain usage, before Module 4 introduces the heavier "
         "orchestration (LangGraph) needed for actual multi-step agents.",
+        body,
+    )
+)
+story.append(
+    Paragraph(
+        "Every task below has the same three-station shape, shown once here so each task's "
+        "code can be read against it rather than re-explained per task:",
+        body,
+    )
+)
+story.append(linear_pipeline_diagram(["prompt template\n({note_text}, ...)", "model\n(ChatOpenAI)", "parser\n(.content -> str)"]))
+story.append(
+    Paragraph(
+        "The pipe operator (<font face='Courier'>|</font>) isn't Python syntax LangChain is "
+        "abusing -- every piece (<font face='Courier'>prompt</font>, <font face='Courier'>"
+        "model</font>, a parser) implements a common <font face='Courier'>Runnable</font> "
+        "interface, and <font face='Courier'>|</font> is overloaded on that interface "
+        "specifically to mean 'feed this station's output as the next station's input.' "
+        "That's why any station can be swapped independently -- <font face='Courier'>model</"
+        "font> could be replaced with a different provider's wrapper class entirely, and the "
+        "rest of the chain wouldn't need to change, since it only ever depends on the "
+        "<font face='Courier'>Runnable</font> interface, not on <font face='Courier'>"
+        "ChatOpenAI</font> specifically.",
         body,
     )
 )

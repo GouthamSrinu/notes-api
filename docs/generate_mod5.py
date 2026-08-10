@@ -7,9 +7,34 @@ regenerating:
 
 from pathlib import Path
 
+from reportlab.graphics.shapes import Drawing
 from reportlab.platypus import Paragraph
 
-from _pdf_common import body, build_doc, code_block, h1, h2, subtitle_style, title_style
+from _pdf_common import body, build_doc, code_block, draw_arrow, draw_box, h1, h2, linear_pipeline_diagram, subtitle_style, title_style
+
+
+def retrieval_diagram() -> Drawing:
+    """Notes and the incoming query both funnel through the same embeddings model,
+    into the vector store that holds/searches them -- the actual data flow behind
+    Chroma.from_documents(...) + similarity_search_with_score(...)."""
+    d = Drawing(300, 250)
+    notes = (20, 210, 120, 30)
+    query = (160, 210, 120, 30)
+    embed = (90, 150, 120, 30)
+    store = (90, 90, 120, 30)
+    output = (90, 15, 120, 45)
+
+    draw_box(d, *notes, label="Notes\n(Document objects)")
+    draw_box(d, *query, label="Query text")
+    draw_box(d, *embed, label="embeddings model\n(nomic-embed)")
+    draw_box(d, *store, label="Chroma vector store")
+    draw_box(d, *output, label="Top-k notes\n+ distances\n(similarity_search_\nwith_score)")
+
+    draw_arrow(d, notes[0] + notes[2] / 2, notes[1], embed[0] + 30, embed[1] + embed[3])
+    draw_arrow(d, query[0] + query[2] / 2, query[1], embed[0] + embed[2] - 30, embed[1] + embed[3])
+    draw_arrow(d, embed[0] + embed[2] / 2, embed[1], store[0] + store[2] / 2, store[1] + store[3])
+    draw_arrow(d, store[0] + store[2] / 2, store[1], output[0] + output[2] / 2, output[1] + output[3])
+    return d
 
 OUTPUT_PATH = Path(__file__).parent / "mod-5-rag.pdf"
 SCRIPTS_DIR = Path(__file__).parent.parent / "scripts"
@@ -66,6 +91,7 @@ story.append(
     )
 )
 
+story.append(retrieval_diagram())
 story.append(Paragraph("scripts/module5_rag.py -- embeddings, vector store, retrieval", h2))
 story.append(code_block(rag_source))
 story.append(
@@ -100,6 +126,20 @@ story.append(
         body,
     )
 )
+story.append(
+    Paragraph(
+        "That direction is worth internalizing rather than assuming: 'distance' and "
+        "'similarity' are opposites, and different vector stores/metrics don't even agree "
+        "on which one they report by default. Chroma's default here is squared Euclidean "
+        "distance (closer to 0 = more alike, unbounded above); a store configured for "
+        "<b>cosine similarity</b> instead would report numbers that go the other way "
+        "(closer to 1 = more alike). Mixing up the two -- e.g. filtering for 'anything above "
+        "0.8' against a distance metric -- silently inverts your relevance filter instead of "
+        "erroring, so it's worth checking which metric a given store/config actually uses "
+        "rather than assuming.",
+        body,
+    )
+)
 
 story.append(Paragraph("scripts/module5_rag_aipart.py -- the generation half", h2))
 story.append(
@@ -116,6 +156,7 @@ story.append(
         body,
     )
 )
+story.append(linear_pipeline_diagram(["retrieved notes\n+ question", "answer_prompt\n(ChatPromptTemplate)", "model\n(qwen2.5-agent)", "answer.content"]))
 story.append(code_block(aipart_source))
 
 story.append(Paragraph("Result", h1))

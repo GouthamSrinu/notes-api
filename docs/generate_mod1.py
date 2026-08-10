@@ -13,6 +13,9 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import inch
 from reportlab.lib import colors
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Preformatted
+from reportlab.graphics.shapes import Drawing
+
+from _pdf_common import draw_arrow, draw_box, linear_pipeline_diagram
 
 OUTPUT_PATH = Path(__file__).parent / "mod-1-foundations-raw-calls-tool-loops.pdf"
 
@@ -62,6 +65,33 @@ def code_block(text: str) -> Preformatted:
 
 raw_call_source = (Path(__file__).parent.parent / "scripts" / "module1_raw_call.py").read_text(encoding="utf-8")
 tool_loop_source = (Path(__file__).parent.parent / "scripts" / "module1_tool_loop.py").read_text(encoding="utf-8")
+
+
+def tool_loop_diagram() -> Drawing:
+    """The actual cycle a tool-calling loop runs -- not a straight pipeline like the
+    other modules' chains, since control can return to the model repeatedly before
+    a final answer is reached."""
+    d = Drawing(460, 240)
+    user = (20, 190, 140, 32)
+    model = (250, 190, 140, 32)
+    decision = (250, 110, 140, 32)
+    execute = (250, 30, 140, 32)
+    final = (20, 110, 140, 32)
+
+    draw_box(d, *user, label="User question\n(added to messages)")
+    draw_box(d, *model, label="Model\n(chat.completions.create)")
+    draw_box(d, *decision, label="Response has\ntool_calls?")
+    draw_box(d, *execute, label="Run real Python\nfunction, append result")
+    draw_box(d, *final, label="Final answer\n(break loop)")
+
+    draw_arrow(d, user[0] + user[2], user[1] + 16, model[0], model[1] + 16)
+    draw_arrow(d, model[0] + 70, model[1], decision[0] + 70, decision[1] + decision[3])
+    draw_arrow(d, decision[0], decision[1] + 16, final[0] + final[2], final[1] + 16, label="no tool_calls\n(final answer)")
+    draw_arrow(d, decision[0] + 70, decision[1], execute[0] + 70, execute[1] + execute[3], label="tool_calls\npresent")
+    draw_arrow(d, execute[0] + execute[2], execute[1] + 16, 420, execute[1] + 16, head=False)
+    draw_arrow(d, 420, execute[1] + 16, 420, model[1] + 16, head=False)
+    draw_arrow(d, 420, model[1] + 16, model[0] + model[2], model[1] + 16, label="result appended,\nloop continues")
+    return d
 
 story = []
 
@@ -126,11 +156,25 @@ story.append(
 )
 story.append(Paragraph("scripts/module1_raw_call.py", h2))
 story.append(code_block(raw_call_source))
+story.append(linear_pipeline_diagram(["messages\n(list of dicts)", "client.chat.completions.\ncreate(model=..., ...)", "response\n(plain text)"]))
 story.append(
     Paragraph(
         "Notably absent from this call: any ability to look anything up, do real-time math, "
         "or know anything beyond what the model already learned during training. That "
         "limitation is exactly what Step 2 addresses.",
+        body,
+    )
+)
+story.append(
+    Paragraph(
+        "'Stateless' here means something specific and easy to underestimate: the server "
+        "does not remember this call happened at all once it returns. There's no session, "
+        "no conversation ID it's tracking internally -- ask the same question in a second, "
+        "completely separate request with an empty <font face='Courier'>messages</font> "
+        "list, and the model has no idea a previous exchange existed. Anything that looks "
+        "like 'memory' in a chat product (ChatGPT, Claude.ai, this notes app's future AI "
+        "features) is the calling application resending the accumulated history on every "
+        "single request, not the model actually remembering between calls.",
         body,
     )
 )
@@ -152,13 +196,45 @@ story.append(
 story.append(Paragraph("scripts/module1_tool_loop.py", h2))
 story.append(code_block(tool_loop_source))
 
+story.append(Paragraph("The loop's actual shape", h1))
+story.append(tool_loop_diagram())
+story.append(
+    Paragraph(
+        "Unlike every chain in later modules, this isn't a straight line -- it's a cycle. "
+        "Control can bounce back to the model an arbitrary number of times (each trip "
+        "around the right-hand loop is one full round-trip API call) before the 'no "
+        "tool_calls' exit is finally taken. That open-endedness is exactly why the "
+        "iteration cap discussed below isn't a defensive nice-to-have; without it, this "
+        "diagram has no guaranteed exit at all.",
+        body,
+    )
+)
+
 story.append(Paragraph("Code walkthrough", h1))
 story.append(
     Paragraph(
         "<b>The tool schema</b> (lines 28-37) is the model's <i>only</i> window into what "
         "<font face='Courier'>get_current_time()</font> does -- it never sees the Python "
-        "source, only the name/description/parameters. A misleading description would still "
-        "be trusted by the model, which matters once a system has many tools.",
+        "source, only the name/description/parameters. Stripped to its shape, that schema "
+        "is nothing more than this:",
+        body,
+    )
+)
+story.append(
+    code_block(
+        '{\n'
+        '  "name": "get_current_time",\n'
+        '  "description": "Get the current date and time in UTC.",\n'
+        '  "parameters": {"type": "object", "properties": {}}\n'
+        '}'
+    )
+)
+story.append(
+    Paragraph(
+        "A misleading <font face='Courier'>description</font> here would still be trusted "
+        "by the model exactly as written -- it has no way to check the description against "
+        "what the function actually does, which matters a lot more once a real system has "
+        "dozens of tools rather than one.",
         body,
     )
 )

@@ -7,9 +7,32 @@ regenerating:
 
 from pathlib import Path
 
+from reportlab.graphics.shapes import Drawing
 from reportlab.platypus import Paragraph
 
-from _pdf_common import body, build_doc, code_block, h1, h2, subtitle_style, title_style
+from _pdf_common import body, build_doc, code_block, draw_arrow, draw_box, h1, h2, subtitle_style, title_style
+
+
+def router_graph_diagram() -> Drawing:
+    """Router node fanning out to the two specialist nodes, both converging on END --
+    the actual shape of this module's graph_builder wiring."""
+    d = Drawing(460, 190)
+    router = (175, 150, 110, 34)
+    rephrase = (20, 75, 130, 34)
+    action_items = (300, 75, 140, 34)
+    end = (175, 10, 110, 34)
+
+    draw_box(d, *router, label="router_node\n(classify intent)")
+    draw_box(d, *rephrase, label="rephrase_node")
+    draw_box(d, *action_items, label="action_items_node")
+    draw_box(d, *end, label="END")
+
+    router_bottom = (router[0] + router[2] / 2, router[1])
+    draw_arrow(d, *router_bottom, rephrase[0] + rephrase[2] / 2, rephrase[1] + rephrase[3], label="intent ==\n'rephrase'")
+    draw_arrow(d, *router_bottom, action_items[0] + action_items[2] / 2, action_items[1] + action_items[3], label="intent ==\n'action_items'")
+    draw_arrow(d, rephrase[0] + rephrase[2] / 2, rephrase[1], end[0] + 25, end[1] + end[3])
+    draw_arrow(d, action_items[0] + action_items[2] / 2, action_items[1], end[0] + end[2] - 25, end[1] + end[3])
+    return d
 
 OUTPUT_PATH = Path(__file__).parent / "mod-4-router-graph.pdf"
 SCRIPTS_DIR = Path(__file__).parent.parent / "scripts"
@@ -67,6 +90,18 @@ story.append(
 story.append(Paragraph("scripts/module4_router.py", h2))
 story.append(code_block(router_source))
 
+story.append(Paragraph("The graph's shape", h1))
+story.append(router_graph_diagram())
+story.append(
+    Paragraph(
+        "One entry point, one decision, two possible paths, both ending the same way -- "
+        "the diagram is a direct picture of the <font face='Courier'>add_node</font>/"
+        "<font face='Courier'>add_conditional_edges</font>/<font face='Courier'>add_edge</"
+        "font> calls in the code above, not an abstraction over them.",
+        body,
+    )
+)
+
 story.append(Paragraph("How the graph is wired", h1))
 story.append(
     Paragraph(
@@ -83,6 +118,23 @@ story.append(
         "specialist nodes then edge straight to <font face='Courier'>END</font> -- there's "
         "no path back to the router, this is a one-shot classify-then-run pipeline, not a "
         "loop.",
+        body,
+    )
+)
+story.append(
+    Paragraph(
+        "One more mechanic worth being explicit about: nodes never mutate "
+        "<font face='Courier'>NoteState</font> directly, and never return the whole state "
+        "back -- <font face='Courier'>router_node</font> returns only "
+        "<font face='Courier'>{\"intent\": decision.intent}</font>, not a full "
+        "<font face='Courier'>NoteState</font> with <font face='Courier'>note_text</font> "
+        "and <font face='Courier'>result</font> copied through. LangGraph merges that "
+        "partial dict into the graph's actual shared state object key-by-key, leaving every "
+        "key a node didn't mention untouched. That's why <font face='Courier'>rephrase_node</"
+        "font> can still see the original <font face='Courier'>note_text</font> the router "
+        "was given, several steps later, without it having been threaded through manually -- "
+        "the graph holds one persistent state object across the whole run, and each node "
+        "just patches the piece it's responsible for.",
         body,
     )
 )

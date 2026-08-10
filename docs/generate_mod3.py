@@ -7,9 +7,9 @@ regenerating:
 
 from pathlib import Path
 
-from reportlab.platypus import Paragraph
+from reportlab.platypus import Paragraph, Spacer
 
-from _pdf_common import body, build_doc, code_block, h1, h2, subtitle_style, title_style
+from _pdf_common import body, build_doc, code_block, h1, h2, linear_pipeline_diagram, subtitle_style, title_style
 
 OUTPUT_PATH = Path(__file__).parent / "mod-3-structured-output-agents.pdf"
 SCRIPTS_DIR = Path(__file__).parent.parent / "scripts"
@@ -60,6 +60,24 @@ story.append(
         "so that whatever comes back is forced/parsed into an actual instance of the given "
         "Pydantic class -- no separate parser needed, since the parsing now happens inside "
         "that wrapped model station.",
+        body,
+    )
+)
+story.append(Paragraph("Before (Module 2)", subtitle_style))
+story.append(linear_pipeline_diagram(["prompt", "model", "parser\n(.content -> str)"]))
+story.append(Spacer(1, 4))
+story.append(Paragraph("After (this module)", subtitle_style))
+story.append(linear_pipeline_diagram(["prompt", "model.with_structured_\noutput(Schema)", "Schema instance\n(typed object)"]))
+story.append(
+    Paragraph(
+        "Under the hood, <font face='Courier'>with_structured_output(...)</font> isn't "
+        "magic parsing of free text -- for a provider like OpenAI/LiteLLM, it typically "
+        "works by describing the Pydantic schema to the model as if it were a <i>tool</i> "
+        "the model must call (the same tool-calling mechanism built by hand in Module 1), "
+        "then reading the arguments of that forced tool call back out as the schema "
+        "instance. So structured output and tool-calling aren't two unrelated features -- "
+        "structured output is tool-calling used in a specific, constrained way: 'you must "
+        "call this one \"tool\" (really just my schema) and nothing else.'",
         body,
     )
 )
