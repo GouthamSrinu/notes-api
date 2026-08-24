@@ -7,6 +7,7 @@ Run from the notes-api project root with the venv active:
 import json
 from datetime import datetime, timezone
 
+import openai
 from openai import OpenAI
 
 from app.core.config import get_settings
@@ -14,8 +15,8 @@ from app.core.config import get_settings
 settings = get_settings()
 
 client = OpenAI(
-    base_url=settings.ai_server_base_url,
-    api_key=settings.ai_server_api_key,
+    base_url=settings.nvidia_base_url,
+    api_key=settings.nvidia_api_key,
 )
 
 
@@ -38,7 +39,7 @@ tools = [
 
 messages = [
     {"role": "system", "content": "When you receive a tool result, answer the user's question in a natural sentence using that data -- never just repeat the raw tool output."},
-    {"role": "user", "content": "What time is it right now, in UTC?"}]
+    {"role": "user", "content": "What time is it right now, in IST?"}]
 
 # The actual loop: keep calling the model as long as it keeps asking for
 # tools. max_iterations exists because a confused model (smaller models
@@ -46,11 +47,19 @@ messages = [
 # what turns "might loop infinitely" into "gives up gracefully".
 max_iterations = 25
 for iteration in range(max_iterations):
-    response = client.chat.completions.create(
-        model="qwen2.5-agent",
-        messages=messages,
-        tools=tools,
-    )
+    try:
+        response = client.chat.completions.create(
+            model="z-ai/glm-5.2",
+            messages=messages,
+            tools=tools,
+        )
+    except openai.RateLimitError as e:
+        # The parsed error body is minimal ({'status': 429, 'title': ...}) --
+        # the actual limit/reset details (if NVIDIA sends any) live in the
+        # raw response headers instead.
+        print("Rate limited. Response headers:")
+        print(dict(e.response.headers))
+        raise
     message = response.choices[0].message
 
     if not message.tool_calls:
