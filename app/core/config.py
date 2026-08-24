@@ -23,6 +23,19 @@ class Settings(BaseSettings):
     ai_server_base_url: str = "https://stroller-librarian-hazing.ngrok-free.dev/v1"
     ai_server_api_key: str
 
+    # Groq's hosted API -- used for AI features where a more capable model
+    # than the self-hosted small models matters (see Module 7's finding that
+    # llama-3.3-70b-versatile handled multi-input RAG prompts reliably where
+    # the local models did not).
+    groq_api_key: str = ""
+
+    # build.nvidia.com's hosted NIM API -- the primary model provider for
+    # real AI features going forward (replacing the personal AI server, which
+    # was for learning only). OpenAI-compatible, same base_url/api_key
+    # pattern as every other provider here; model name is chosen per call.
+    nvidia_base_url: str = "https://integrate.api.nvidia.com/v1"
+    nvidia_api_key: str = ""
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",")]
