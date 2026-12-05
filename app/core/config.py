@@ -23,10 +23,10 @@ class Settings(BaseSettings):
     ai_server_base_url: str = "https://stroller-librarian-hazing.ngrok-free.dev/v1"
     ai_server_api_key: str
 
-    # Groq's hosted API -- used for AI features where a more capable model
-    # than the self-hosted small models matters (see Module 7's finding that
-    # llama-3.3-70b-versatile handled multi-input RAG prompts reliably where
-    # the local models did not).
+    # Groq's hosted API -- currently backs the app's own AI endpoints (see
+    # app/services/ai.py). OpenAI-compatible, so ChatOpenAI talks to it with
+    # just a different base_url/api_key.
+    groq_base_url: str = "https://api.groq.com/openai/v1"
     groq_api_key: str = ""
 
     # build.nvidia.com's hosted NIM API -- the primary model provider for
