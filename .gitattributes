@@ -1,0 +1,4 @@
+# Keep line-ending conversion away from binary files: with core.autocrlf
+# on Windows, Git would otherwise rewrite LF bytes inside these PDFs on
+# checkout and corrupt them.
+*.pdf binary
